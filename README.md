@@ -166,6 +166,15 @@ print(result.metrics)
 
 ![rayoptics 示範](outputs/fig4_rayoptics_demo.png)
 
+#### 在 rayoptics 圖形介面中操作
+
+```bash
+uv run --extra rayoptics python scripts/open_rayoptics_gui.py
+```
+
+腳本會把目前參數的光路存成 [`models/bessel_tgv.roa`](models/bessel_tgv.roa)，再開啟 rayoptics 的 Qt GUI（PySide6）載入它。
+可在 **Lens Table** 修改厚度、介質，在 **Live Layout** 即時看光線變化；也可用 `--f1`、`--f2`、`--base-angle` 等參數產生不同設計，或用 `--no-gui` 只輸出模型檔。
+
 ## 預設參數的模擬結果
 
 | 項目 | 理論 | 模擬 |
@@ -215,6 +224,8 @@ uv run pytest --cov=bessel_tgv --cov-report=term-missing
 │   ├── layout.py       # 光路架構圖（近軸光線追跡＋尺寸標註）
 │   ├── rayoptics_demo.py # rayoptics 實體光路與真實光線追跡（選用）
 │   └── cli.py          # 命令列介面 bessel-tgv
+├── scripts/            # open_rayoptics_gui.py：開啟 rayoptics GUI
+├── models/             # bessel_tgv.roa：rayoptics 模型檔
 ├── tests/              # pytest 測試
 ├── outputs/            # 預設參數的輸出圖表與 metrics.json
 └── pyproject.toml
