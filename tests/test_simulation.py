@@ -59,7 +59,7 @@ def test_cli_end_to_end(tmp_path):
     rc = main(["--f2", "6.0", "--base-angle", "0.4", "--n", "256", "--dx", "0.5", "--z-end", "2.5",
                "--nz", "41", "--n-stats", "8", "--out", str(out)])
     assert rc == 0
-    for name in ("fig1_main_4panel.png", "fig2_z_evolution.png", "fig3_metrics_vs_z.png", "metrics.json",
+    for name in ("fig0_optical_layout.png", "fig1_main_4panel.png", "fig2_z_evolution.png", "fig3_metrics_vs_z.png", "metrics.json",
                  "fields.npz"):
         assert (out / name).stat().st_size > 1000
     report = json.loads((out / "metrics.json").read_text())

@@ -4,6 +4,8 @@
 **錐狀透鏡（Axicon）＋ 4f 縮小投影系統** 後形成的準貝塞爾光束（Quasi-Bessel Beam），
 並量化驗證其在 TGV（Through Glass Via）玻璃鑽孔／改質應用中的關鍵光學特性。
 
+![光路架構圖](outputs/fig0_optical_layout.png)
+
 ![主圖](outputs/fig1_main_4panel.png)
 
 ## 目錄
@@ -36,6 +38,18 @@
 ```
 高斯光束 (w₀ = 2 mm) → Axicon (n = 1.45, 底角 γ) → 4f 縮小系統 (f1 → f2, M = f2/f1) → 玻璃基板
 ```
+
+預設光路尺寸（以 Axicon 錐面頂點為 z = 0，完整圖見 `fig0_optical_layout.png`）：
+
+| 元件 | z [mm] | 尺寸參數 |
+| --- | --- | --- |
+| 雷射光源 | — | λ = 1030 nm，TEM₀₀，w₀ = 2 mm（Ø4 mm） |
+| Axicon | 0 | n = 1.45，底角 0.8°，頂角 178.4°，β = 0.360°（6.28 mrad）；自身干涉長 318 mm |
+| L1 | 200 | f1 = 200 mm，通光 ≥ Ø4 mm |
+| 傅立葉面 | 400 | 環半徑 f1·tanβ = 1.257 mm，環寬 ≈ 66 µm（可放空間濾波器） |
+| L2 物鏡 | 412.5 | f2 = 12.5 mm，NA ≥ 0.100，通光 ≥ Ø2.9 mm |
+| 像面（Bessel 起點） | 425 | M = 1/16，w' = 125 µm，β' = 5.74° |
+| Bessel 區 | 425 + 0.20–1.19 | DOF(FWHM) ≈ 1.0 mm，Z_max = 1.24 mm，建議玻璃基板置於此區 |
 
 * Axicon 偏折角由 Snell 定律精確求得：`n·sin γ = sin(γ + β)`
 * 4f 系統在近軸下把 Axicon 出射場 `E(r)` 映射為 `E(r/M)`，因此在**像空間**中等效為：
@@ -118,6 +132,7 @@ print(result.metrics)
 
 | 檔案 | 內容 |
 | --- | --- |
+| `fig0_optical_layout.png` | 光路架構圖：近軸光線追跡、元件位置與間距、各元件尺寸參數、像空間 Bessel 區放大圖、參數總表（使用 4f 系統時產生） |
 | `fig1_main_4panel.png` | ① X–Y 光強熱圖 ② 徑向剖面＋FWHM＋閥值 ③ X–Z 縱截面（標記幾何交會區、無繞射光柱、遠場中空環）④ 軸上強度與 DOF |
 | `fig2_z_evolution.png` | 6 個 z 位置的 X–Y 快照與方位角平均徑向剖面（貝塞爾區 → 過渡區 → 遠場中空環） |
 | `fig3_metrics_vs_z.png` | (a) 中心斑 FWHM、環週期 vs z (b) 包絡半徑、中空環半徑 vs z (c) 峰值強度、核心功率占比 (d) 改質絲閥值等值線 |
@@ -155,9 +170,10 @@ print(result.metrics)
 uv run pytest --cov=bessel_tgv --cov-report=term-missing
 ```
 
-共 33 項測試，覆蓋率 99%：
+共 37 項測試，覆蓋率 99%：
 
 * **單元測試**：參數推導（Snell、4f 縮放、介質效應）、FWHM/擬合/環週期/方位角平均等分析函式、ASM 傳播器（高斯光束自由傳播與解析解比對、Parseval 能量守恆、全場／中心列／軸上值一致性、帶限濾波）。
+* **光路幾何測試**：近軸光線追跡驗證 4f 成像（像高 = −M·h、像空間斜率 = tan β'）、傅立葉面環半徑 = f1·tanβ、系統總長與 NA。
 * **功能測試**：以縮小系統跑完整模擬，逐項驗證四項研究特性。
 * **端到端測試**：執行 CLI，檢查所有圖檔、JSON、NPZ 輸出。
 
@@ -170,7 +186,8 @@ uv run pytest --cov=bessel_tgv --cov-report=term-missing
 │   ├── optics.py       # 入射場、Axicon 相位、帶限角譜傳播器
 │   ├── analysis.py     # FWHM、J0² 擬合、環週期、包絡、焦深、改質區
 │   ├── simulation.py   # 模擬流程與量化結果
-│   ├── plotting.py     # 三張圖的繪製
+│   ├── plotting.py     # 模擬結果圖的繪製
+│   ├── layout.py       # 光路架構圖（近軸光線追跡＋尺寸標註）
 │   └── cli.py          # 命令列介面 bessel-tgv
 ├── tests/              # pytest 測試
 ├── outputs/            # 預設參數的輸出圖表與 metrics.json

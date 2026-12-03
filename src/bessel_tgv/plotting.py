@@ -289,7 +289,12 @@ def plot_metrics(r: SimulationResult, path: Path) -> Path:
 def plot_all(r: SimulationResult, outdir: Path) -> list[Path]:
     setup_style()
     outdir.mkdir(parents=True, exist_ok=True)
-    return [
+    paths = []
+    if r.system.use_telescope:
+        from .layout import plot_layout
+
+        paths.append(plot_layout(r.system, outdir / "fig0_optical_layout.png"))
+    return paths + [
         plot_main(r, outdir / "fig1_main_4panel.png"),
         plot_z_evolution(r, outdir / "fig2_z_evolution.png"),
         plot_metrics(r, outdir / "fig3_metrics_vs_z.png"),
