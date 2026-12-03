@@ -23,6 +23,11 @@ dev = [
 [project.scripts]
 bessel-tgv = "bessel_tgv.cli:main"
 
+[project.optional-dependencies]
+rayoptics = [
+    "rayoptics>=0.9.10",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"

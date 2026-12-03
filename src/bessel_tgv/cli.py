@@ -30,6 +30,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--z-end", type=float, default=g.z_end_factor, help="模擬終點（Z_max 倍數）")
     p.add_argument("--nz", type=int, default=g.n_z, help="X–Z 縱截面的 z 取樣數")
     p.add_argument("--n-stats", type=int, default=90, help="2D 截面統計的 z 平面數")
+    p.add_argument("--rayoptics", action="store_true",
+                   help="另以 rayoptics 真實光線追跡產生 fig4（需 `uv sync --extra rayoptics`）")
     p.add_argument("--out", type=Path, default=Path("outputs"), help="輸出資料夾")
     return p
 
@@ -51,6 +53,13 @@ def main(argv: list[str] | None = None) -> int:
     for k, v in result.metrics.items():
         print(f"  {k:<26s} {v:.6g}")
     paths = plot_all(result, a.out)
+    if a.rayoptics:
+        if system.use_telescope:
+            from .rayoptics_demo import plot_rayoptics_demo
+
+            paths.append(plot_rayoptics_demo(system, a.out / "fig4_rayoptics_demo.png"))
+        else:
+            print("[警告] --rayoptics 需要 4f 系統，已略過")
     report = {**system.summary(), "grid": grid.__dict__ | {"slice_factors": list(grid.slice_factors)},
               "metrics": result.metrics, "elapsed_s": result.elapsed_s}
     (a.out / "metrics.json").write_text(json.dumps(report, indent=2, ensure_ascii=False, default=float))

@@ -92,6 +92,12 @@ cd Bessel_Beam_test
 uv sync
 ```
 
+若要使用 [rayoptics](https://github.com/mjhoptics/ray-optics) 真實光線追跡示範（選用）：
+
+```bash
+uv sync --extra rayoptics
+```
+
 ## 使用方式
 
 以預設參數（λ = 1030 nm、w₀ = 2 mm、Axicon n = 1.45、底角 0.8°、4f 縮小 1/16）執行：
@@ -116,6 +122,11 @@ uv run bessel-tgv --no-telescope --dx 4 --n 2048 --out outputs_direct
 uv run bessel-tgv --threshold 0.4
 ```
 
+```bash
+# 另以 rayoptics 建立實體光路並做真實光線追跡（輸出 fig4）
+uv run bessel-tgv --rayoptics
+```
+
 完整參數請見 `uv run bessel-tgv --help`。在 Python 中呼叫：
 
 ```python
@@ -136,11 +147,24 @@ print(result.metrics)
 | `fig1_main_4panel.png` | ① X–Y 光強熱圖 ② 徑向剖面＋FWHM＋閥值 ③ X–Z 縱截面（標記幾何交會區、無繞射光柱、遠場中空環）④ 軸上強度與 DOF |
 | `fig2_z_evolution.png` | 6 個 z 位置的 X–Y 快照與方位角平均徑向剖面（貝塞爾區 → 過渡區 → 遠場中空環） |
 | `fig3_metrics_vs_z.png` | (a) 中心斑 FWHM、環週期 vs z (b) 包絡半徑、中空環半徑 vs z (c) 峰值強度、核心功率占比 (d) 改質絲閥值等值線 |
+| `fig4_rayoptics_demo.png` | （`--rayoptics`）rayoptics 原生光路圖＋光線扇、像空間 Bessel 區真實光線、與解析解交叉驗證、處方表 |
 | `metrics.json` | 所有輸入參數、推導值與量化結果 |
 | `fields.npz` | X–Z 強度、軸上強度、中央截面強度（原始數值，未納入版控） |
 
 ![Z 演化](outputs/fig2_z_evolution.png)
 ![量化指標](outputs/fig3_metrics_vs_z.png)
+
+### rayoptics 真實光線追跡示範
+
+以 [rayoptics](https://github.com/mjhoptics/ray-optics) 0.9.10 建立序列模型：
+
+* **Axicon**：平面入射（厚 5 mm、n = 1.45）＋ 錐面出射，錐面以 `RadialPolynomial(coefs=[-tan γ])`
+  的一次項 a₁·r 精確描述（sag z = −tan γ · r），光線以完整 Snell 定律折射。
+* **L1、L2**：理想薄透鏡 `ThinLens`（`opm.add_thinlens(power=1/f, ...)`），代表無像差的 4f 系統。
+* **交叉驗證**：像高 −M·h（最大偏差約 3 µm，來自錐面矢高）、像空間 tan β' 誤差 < 0.3%、
+  各環帶交軸位置 z_c = M·h / tan β'（線焦點，長景深的幾何來源）。
+
+![rayoptics 示範](outputs/fig4_rayoptics_demo.png)
 
 ## 預設參數的模擬結果
 
@@ -170,10 +194,11 @@ print(result.metrics)
 uv run pytest --cov=bessel_tgv --cov-report=term-missing
 ```
 
-共 37 項測試，覆蓋率 99%：
+共 42 項測試，覆蓋率 99%（rayoptics 測試在未安裝時自動略過）：
 
 * **單元測試**：參數推導（Snell、4f 縮放、介質效應）、FWHM/擬合/環週期/方位角平均等分析函式、ASM 傳播器（高斯光束自由傳播與解析解比對、Parseval 能量守恆、全場／中心列／軸上值一致性、帶限濾波）。
 * **光路幾何測試**：近軸光線追跡驗證 4f 成像（像高 = −M·h、像空間斜率 = tan β'）、傅立葉面環半徑 = f1·tanβ、系統總長與 NA。
+* **rayoptics 交叉驗證**：真實光線的像高、像空間斜率、傅立葉面環半徑、交軸位置與解析解一致。
 * **功能測試**：以縮小系統跑完整模擬，逐項驗證四項研究特性。
 * **端到端測試**：執行 CLI，檢查所有圖檔、JSON、NPZ 輸出。
 
@@ -188,6 +213,7 @@ uv run pytest --cov=bessel_tgv --cov-report=term-missing
 │   ├── simulation.py   # 模擬流程與量化結果
 │   ├── plotting.py     # 模擬結果圖的繪製
 │   ├── layout.py       # 光路架構圖（近軸光線追跡＋尺寸標註）
+│   ├── rayoptics_demo.py # rayoptics 實體光路與真實光線追跡（選用）
 │   └── cli.py          # 命令列介面 bessel-tgv
 ├── tests/              # pytest 測試
 ├── outputs/            # 預設參數的輸出圖表與 metrics.json

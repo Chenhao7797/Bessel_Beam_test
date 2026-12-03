@@ -19,6 +19,8 @@ CJK_FONTS = ["PingFang TC", "Heiti TC", "Arial Unicode MS", "Noto Sans CJK TC", 
 
 
 def setup_style() -> None:
+    # 先回到預設值：某些套件（如 rayoptics）匯入時會改寫全域樣式
+    matplotlib.rcdefaults()
     plt.rcParams.update({
         "font.sans-serif": CJK_FONTS,
         "font.family": "sans-serif",
