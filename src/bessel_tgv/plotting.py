@@ -136,7 +136,7 @@ def plot_main(r: SimulationResult, path: Path) -> Path:
     a4.annotate("", xy=(m["dof_start_mm"], 0.5 * ymax), xytext=(m["dof_end_mm"], 0.5 * ymax),
                 arrowprops=dict(arrowstyle="<->", color=C_ZONE, lw=1.8))
     a4.text(0.5 * (m["dof_start_mm"] + m["dof_end_mm"]), 0.53 * ymax, f"DOF(FWHM) = {m['dof_fwhm_mm']:.3f} mm",
-            ha="center", color=C_ZONE, fontsize=11, weight="bold")
+            ha="center", color=C_ZONE, fontsize=11, weight="semibold")
     a4.annotate("", xy=(m["mod_z_start_mm"], thr), xytext=(m["mod_z_end_mm"], thr),
                 arrowprops=dict(arrowstyle="|-|", color=C_THRESH, lw=1.2))
     a4.text(m["mod_z_end_mm"] + 0.03, thr * 1.05, f"改質絲長度 ≈ {m['mod_length_mm']:.3f} mm",
@@ -156,7 +156,7 @@ def plot_main(r: SimulationResult, path: Path) -> Path:
         f"Axicon n = {s.axicon_index}、頂角 {s.apex_angle_deg:.1f}°"
         + (f"，4f 縮小 1/{1 / s.magnification:.0f}" if s.use_telescope else "")
         + f"，像空間 β = {np.rad2deg(s.beta_medium_rad):.2f}°（{medium}）",
-        fontsize=14, weight="bold")
+        fontsize=14, weight="semibold")
     fig.tight_layout(rect=(0, 0, 1, 0.97))
     fig.savefig(path)
     plt.close(fig)
@@ -203,7 +203,7 @@ def plot_z_evolution(r: SimulationResult, path: Path) -> Path:
             b.set_ylabel("方位角平均 I(r) / I_max")
     axes[1, 0].legend(["I(r)", "改質閥值", "r = z·tanβ", "r = |w' − z·tanβ|"], loc="upper right", fontsize=8)
     fig.suptitle("沿 Z 傳播之同心環演化：干涉區內環間距固定、包絡收縮；超出 Z_max 後退化為線性擴大的中空環",
-                 fontsize=13, weight="bold")
+                 fontsize=13, weight="semibold")
     fig.subplots_adjust(left=0.04, right=0.99, top=0.88, bottom=0.07, wspace=0.28, hspace=0.32)
     fig.savefig(path)
     plt.close(fig)
