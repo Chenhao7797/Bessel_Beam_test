@@ -32,6 +32,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--n-stats", type=int, default=90, help="2D 截面統計的 z 平面數")
     p.add_argument("--rayoptics", action="store_true",
                    help="另以 rayoptics 真實光線追跡產生 fig4（需 `uv sync --extra rayoptics`）")
+    p.add_argument("--deeplens", action="store_true",
+                   help="另以 DeepLens 光線追跡＋波動傳播交叉驗證產生 fig5（需 `uv sync --extra deeplens`）")
     p.add_argument("--out", type=Path, default=Path("outputs"), help="輸出資料夾")
     return p
 
@@ -60,6 +62,13 @@ def main(argv: list[str] | None = None) -> int:
             paths.append(plot_rayoptics_demo(system, a.out / "fig4_rayoptics_demo.png"))
         else:
             print("[警告] --rayoptics 需要 4f 系統，已略過")
+    if a.deeplens:
+        if system.use_telescope:
+            from .deeplens_demo import plot_deeplens_demo
+
+            paths.append(plot_deeplens_demo(system, a.out / "fig5_deeplens_demo.png"))
+        else:
+            print("[警告] --deeplens 需要 4f 系統，已略過")
     report = {**system.summary(), "grid": grid.__dict__ | {"slice_factors": list(grid.slice_factors)},
               "metrics": result.metrics, "elapsed_s": result.elapsed_s}
     (a.out / "metrics.json").write_text(json.dumps(report, indent=2, ensure_ascii=False, default=float))

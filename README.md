@@ -98,6 +98,12 @@ uv sync
 uv sync --extra rayoptics
 ```
 
+若要使用 [DeepLens](https://github.com/vccimaging/deeplens) 可微分光學模擬器做交叉驗證（選用，會安裝 PyTorch，僅支援 Python 3.12）：
+
+```bash
+uv sync --extra deeplens
+```
+
 ## 使用方式
 
 以預設參數（λ = 1030 nm、w₀ = 2 mm、Axicon n = 1.45、底角 0.8°、4f 縮小 1/16）執行：
@@ -125,6 +131,9 @@ uv run bessel-tgv --threshold 0.4
 ```bash
 # 另以 rayoptics 建立實體光路並做真實光線追跡（輸出 fig4）
 uv run bessel-tgv --rayoptics
+
+# 另以 DeepLens 做光線追跡＋獨立波動傳播交叉驗證（輸出 fig5）
+uv run --extra deeplens bessel-tgv --deeplens
 ```
 
 完整參數請見 `uv run bessel-tgv --help`。在 Python 中呼叫：
@@ -148,6 +157,7 @@ print(result.metrics)
 | `fig2_z_evolution.png` | 6 個 z 位置的 X–Y 快照與方位角平均徑向剖面（貝塞爾區 → 過渡區 → 遠場中空環） |
 | `fig3_metrics_vs_z.png` | (a) 中心斑 FWHM、環週期 vs z (b) 包絡半徑、中空環半徑 vs z (c) 峰值強度、核心功率占比 (d) 改質絲閥值等值線 |
 | `fig4_rayoptics_demo.png` | （`--rayoptics`）rayoptics 原生光路圖＋光線扇、像空間 Bessel 區真實光線、與解析解交叉驗證、處方表 |
+| `fig5_deeplens_demo.png` | （`--deeplens`）DeepLens 原生光路圖、光線線焦點驗證、DeepLens BandLimitedASM 與本專案 ASM 的橫截面／軸上強度比對 |
 | `metrics.json` | 所有輸入參數、推導值與量化結果 |
 | `fields.npz` | X–Z 強度、軸上強度、中央截面強度（原始數值，未納入版控） |
 
@@ -165,6 +175,18 @@ print(result.metrics)
   各環帶交軸位置 z_c = M·h / tan β'（線焦點，長景深的幾何來源）。
 
 ![rayoptics 示範](outputs/fig4_rayoptics_demo.png)
+
+### DeepLens 交叉驗證
+
+以 [DeepLens](https://github.com/vccimaging/deeplens)（`deeplens-core` 2.5.6，PyTorch 可微分光學模擬器）做兩種獨立驗證：
+
+* **幾何光學**：DeepLens 沒有內建 Axicon，故繼承其 `Surface` 自訂 `AxiconSurface`（sag z = −tan γ · r，解析法向量），
+  搭配 `Plane`（Axicon 玻璃，材料 `"1.45/1e6"` 等效無色散）與理想薄透鏡 `ThinLens` 組成 `GeoLens`，
+  以向量 Snell 定律追跡。像高誤差 0.016 µm、像空間 tan β' 誤差 0.0001%。
+* **波動光學**：以 DeepLens 的 `BandLimitedASM`（含零填充）傳播同一個入射場，與本專案的 BL-ASM 比較：
+  橫截面最大差異 1.1×10⁻⁶、軸上強度最大差異 7.6×10⁻⁶（相對峰值），兩套獨立實作結果一致。
+
+![DeepLens 示範](outputs/fig5_deeplens_demo.png)
 
 #### 在 rayoptics 圖形介面中操作
 
@@ -200,14 +222,15 @@ uv run --extra rayoptics python scripts/open_rayoptics_gui.py
 ## 測試
 
 ```bash
-uv run pytest --cov=bessel_tgv --cov-report=term-missing
+uv run --extra rayoptics --extra deeplens pytest --cov=bessel_tgv --cov-report=term-missing
 ```
 
-共 42 項測試，覆蓋率 99%（rayoptics 測試在未安裝時自動略過）：
+共 47 項測試，覆蓋率 99%（rayoptics／DeepLens 測試在未安裝時自動略過）：
 
 * **單元測試**：參數推導（Snell、4f 縮放、介質效應）、FWHM/擬合/環週期/方位角平均等分析函式、ASM 傳播器（高斯光束自由傳播與解析解比對、Parseval 能量守恆、全場／中心列／軸上值一致性、帶限濾波）。
 * **光路幾何測試**：近軸光線追跡驗證 4f 成像（像高 = −M·h、像空間斜率 = tan β'）、傅立葉面環半徑 = f1·tanβ、系統總長與 NA。
 * **rayoptics 交叉驗證**：真實光線的像高、像空間斜率、傅立葉面環半徑、交軸位置與解析解一致。
+* **DeepLens 交叉驗證**：自訂錐面的 sag／法向量、GeoLens 光線追跡與解析解一致、兩套獨立 ASM 差異 < 10⁻⁴。
 * **功能測試**：以縮小系統跑完整模擬，逐項驗證四項研究特性。
 * **端到端測試**：執行 CLI，檢查所有圖檔、JSON、NPZ 輸出。
 
@@ -223,6 +246,7 @@ uv run pytest --cov=bessel_tgv --cov-report=term-missing
 │   ├── plotting.py     # 模擬結果圖的繪製
 │   ├── layout.py       # 光路架構圖（近軸光線追跡＋尺寸標註）
 │   ├── rayoptics_demo.py # rayoptics 實體光路與真實光線追跡（選用）
+│   ├── deeplens_demo.py  # DeepLens 光線追跡＋波動傳播交叉驗證（選用）
 │   └── cli.py          # 命令列介面 bessel-tgv
 ├── scripts/            # open_rayoptics_gui.py：開啟 rayoptics GUI
 ├── models/             # bessel_tgv.roa：rayoptics 模型檔

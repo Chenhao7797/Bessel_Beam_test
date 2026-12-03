@@ -27,6 +27,9 @@ bessel-tgv = "bessel_tgv.cli:main"
 rayoptics = [
     "rayoptics>=0.9.10",
 ]
+deeplens = [
+    "deeplens-core>=2.5.6 ; python_full_version < '3.13'",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
