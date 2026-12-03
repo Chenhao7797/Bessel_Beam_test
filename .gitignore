@@ -21,3 +21,6 @@ outputs/*.npz
 
 # rayoptics GUI 紀錄檔
 rayoptics.log
+
+# Jupyter
+.ipynb_checkpoints/
