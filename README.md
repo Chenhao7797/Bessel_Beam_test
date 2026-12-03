@@ -104,6 +104,12 @@ uv sync --extra rayoptics
 uv sync --extra deeplens
 ```
 
+若要使用 [Optiland](https://github.com/optiland/optiland) 開源光學設計平台做交叉驗證（選用）：
+
+```bash
+uv sync --extra optiland
+```
+
 ## 使用方式
 
 以預設參數（λ = 1030 nm、w₀ = 2 mm、Axicon n = 1.45、底角 0.8°、4f 縮小 1/16）執行：
@@ -134,6 +140,9 @@ uv run bessel-tgv --rayoptics
 
 # 另以 DeepLens 做光線追跡＋獨立波動傳播交叉驗證（輸出 fig5）
 uv run --extra deeplens bessel-tgv --deeplens
+
+# 另以 Optiland 做序列光線追跡＋純量物理光學交叉驗證（輸出 fig6）
+uv run --extra optiland bessel-tgv --optiland
 ```
 
 完整參數請見 `uv run bessel-tgv --help`。在 Python 中呼叫：
@@ -158,6 +167,7 @@ print(result.metrics)
 | `fig3_metrics_vs_z.png` | (a) 中心斑 FWHM、環週期 vs z (b) 包絡半徑、中空環半徑 vs z (c) 峰值強度、核心功率占比 (d) 改質絲閥值等值線 |
 | `fig4_rayoptics_demo.png` | （`--rayoptics`）rayoptics 原生光路圖＋光線扇、像空間 Bessel 區真實光線、與解析解交叉驗證、處方表 |
 | `fig5_deeplens_demo.png` | （`--deeplens`）DeepLens 原生光路圖、光線線焦點驗證、DeepLens BandLimitedASM 與本專案 ASM 的橫截面／軸上強度比對 |
+| `fig6_optiland_demo.png` | （`--optiland`）Optiland 原生 Optic.draw、光線線焦點驗證、Optiland angular_spectrum 與本專案 ASM 的橫截面／軸上強度比對 |
 | `metrics.json` | 所有輸入參數、推導值與量化結果 |
 | `fields.npz` | X–Z 強度、軸上強度、中央截面強度（原始數值，未納入版控） |
 
@@ -187,6 +197,20 @@ print(result.metrics)
   橫截面最大差異 1.1×10⁻⁶、軸上強度最大差異 7.6×10⁻⁶（相對峰值），兩套獨立實作結果一致。
 
 ![DeepLens 示範](outputs/fig5_deeplens_demo.png)
+
+### Optiland 交叉驗證
+
+以 [Optiland](https://github.com/optiland/optiland)（0.6.3）建立序列模型，不需自訂曲面：
+
+* **Axicon 錐面**：內建 `odd_asphere` 幾何，係數 `coefficients=[-tan γ]` 即 C₁·r¹ 錐面；玻璃為 `IdealMaterial(n=1.45)`。
+* **L1、L2**：`surface_type="paraxial"` 理想薄透鏡（`f=200`、`f=12.5`）。
+* **光線追跡**：`Optic.trace_generic` 結果與解析解一致（像高誤差 0.016 µm、tan β' 誤差 ~10⁻¹³ %）。
+* **純量物理光學**：`optiland.physical_optics.angular_spectrum`（標準 ASM，無帶限、無零填充）與本專案 BL-ASM 比較，
+  橫截面差 1.7×10⁻⁵、軸上強度差 5.1×10⁻⁵（相對峰值）。
+
+至此本專案 ASM 已與 DeepLens、Optiland 兩套獨立實作完成三方交叉驗證。
+
+![Optiland 示範](outputs/fig6_optiland_demo.png)
 
 #### 在 rayoptics 圖形介面中操作
 
@@ -222,15 +246,16 @@ uv run --extra rayoptics python scripts/open_rayoptics_gui.py
 ## 測試
 
 ```bash
-uv run --extra rayoptics --extra deeplens pytest --cov=bessel_tgv --cov-report=term-missing
+uv run --extra rayoptics --extra deeplens --extra optiland pytest --cov=bessel_tgv --cov-report=term-missing
 ```
 
-共 47 項測試，覆蓋率 99%（rayoptics／DeepLens 測試在未安裝時自動略過）：
+共 51 項測試，覆蓋率 99%（rayoptics／DeepLens／Optiland 測試在未安裝時自動略過）：
 
 * **單元測試**：參數推導（Snell、4f 縮放、介質效應）、FWHM/擬合/環週期/方位角平均等分析函式、ASM 傳播器（高斯光束自由傳播與解析解比對、Parseval 能量守恆、全場／中心列／軸上值一致性、帶限濾波）。
 * **光路幾何測試**：近軸光線追跡驗證 4f 成像（像高 = −M·h、像空間斜率 = tan β'）、傅立葉面環半徑 = f1·tanβ、系統總長與 NA。
 * **rayoptics 交叉驗證**：真實光線的像高、像空間斜率、傅立葉面環半徑、交軸位置與解析解一致。
 * **DeepLens 交叉驗證**：自訂錐面的 sag／法向量、GeoLens 光線追跡與解析解一致、兩套獨立 ASM 差異 < 10⁻⁴。
+* **Optiland 交叉驗證**：odd_asphere 錐面＋paraxial 透鏡的光線追跡與解析解一致、兩套 ASM 差異 < 10⁻³。
 * **功能測試**：以縮小系統跑完整模擬，逐項驗證四項研究特性。
 * **端到端測試**：執行 CLI，檢查所有圖檔、JSON、NPZ 輸出。
 
@@ -247,6 +272,7 @@ uv run --extra rayoptics --extra deeplens pytest --cov=bessel_tgv --cov-report=t
 │   ├── layout.py       # 光路架構圖（近軸光線追跡＋尺寸標註）
 │   ├── rayoptics_demo.py # rayoptics 實體光路與真實光線追跡（選用）
 │   ├── deeplens_demo.py  # DeepLens 光線追跡＋波動傳播交叉驗證（選用）
+│   ├── optiland_demo.py  # Optiland 光線追跡＋純量物理光學交叉驗證（選用）
 │   └── cli.py          # 命令列介面 bessel-tgv
 ├── scripts/            # open_rayoptics_gui.py：開啟 rayoptics GUI
 ├── models/             # bessel_tgv.roa：rayoptics 模型檔

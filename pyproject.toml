@@ -30,6 +30,9 @@ rayoptics = [
 deeplens = [
     "deeplens-core>=2.5.6 ; python_full_version < '3.13'",
 ]
+optiland = [
+    "optiland>=0.6.3",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
