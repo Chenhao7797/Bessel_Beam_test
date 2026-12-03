@@ -212,6 +212,16 @@ print(result.metrics)
 
 ![Optiland 示範](outputs/fig6_optiland_demo.png)
 
+#### 在 Optiland 圖形介面中操作
+
+```bash
+uv run --extra optiland python scripts/open_optiland_gui.py
+```
+
+腳本會把目前參數的光路存成 [`models/bessel_tgv_optiland.json`](models/bessel_tgv_optiland.json)，再開啟 Optiland 的 Qt GUI 載入它。
+可在 **Lens Editor** 修改厚度、paraxial 焦距、odd_asphere 係數（C₁ = −tan γ 即錐角），Layout／Analysis 面板會即時更新；
+`--no-gui` 只輸出模型檔。
+
 #### 在 rayoptics 圖形介面中操作
 
 ```bash
@@ -274,8 +284,8 @@ uv run --extra rayoptics --extra deeplens --extra optiland pytest --cov=bessel_t
 │   ├── deeplens_demo.py  # DeepLens 光線追跡＋波動傳播交叉驗證（選用）
 │   ├── optiland_demo.py  # Optiland 光線追跡＋純量物理光學交叉驗證（選用）
 │   └── cli.py          # 命令列介面 bessel-tgv
-├── scripts/            # open_rayoptics_gui.py：開啟 rayoptics GUI
-├── models/             # bessel_tgv.roa：rayoptics 模型檔
+├── scripts/            # open_rayoptics_gui.py／open_optiland_gui.py：開啟 GUI
+├── models/             # bessel_tgv.roa（rayoptics）、bessel_tgv_optiland.json（Optiland）
 ├── tests/              # pytest 測試
 ├── outputs/            # 預設參數的輸出圖表與 metrics.json
 └── pyproject.toml

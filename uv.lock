@@ -52,7 +52,7 @@ deeplens = [
     { name = "deeplens-core", marker = "python_full_version < '3.13'" },
 ]
 optiland = [
-    { name = "optiland" },
+    { name = "optiland", extra = ["gui"] },
 ]
 rayoptics = [
     { name = "rayoptics" },
@@ -69,7 +69,7 @@ requires-dist = [
     { name = "deeplens-core", marker = "python_full_version < '3.13' and extra == 'deeplens'", specifier = ">=2.5.6" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "numpy", specifier = ">=2.5.5" },
-    { name = "optiland", marker = "extra == 'optiland'", specifier = ">=0.6.3" },
+    { name = "optiland", extras = ["gui"], marker = "extra == 'optiland'", specifier = ">=0.6.3" },
     { name = "rayoptics", marker = "extra == 'rayoptics'", specifier = ">=0.9.10" },
     { name = "scipy", specifier = ">=1.18.1" },
 ]
@@ -1662,6 +1662,12 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/48/dd/8d96a723e6ebd623517ed9d8c342f03bef5c14cffb363e756a6662c19eb1/optiland-0.6.3.tar.gz", hash = "sha256:72f4282ae3c147953630a1dc3fefc27c6d66d8d53d490f188509ecc029a0d0b6", size = 52849499, upload-time = "2026-10-11T13:47:51.71Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/65/93/ef7421029e82ddd5f2849a0bebfe98d1c270d84067050d05d90e5e5ba73e/optiland-0.6.3-py3-none-any.whl", hash = "sha256:65f5e284b1d61196160242c5753737760205c45a1f9e176d5ff51009f83c5483", size = 15243068, upload-time = "2026-10-11T13:47:48.675Z" },
+]
+
+[package.optional-dependencies]
+gui = [
+    { name = "pyside6" },
+    { name = "qtconsole" },
 ]
 
 [[package]]
