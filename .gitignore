@@ -1,0 +1,20 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 大型數值輸出（可由 `uv run bessel-tgv` 重新產生）
+outputs/*.npz
+.DS_Store
+.env

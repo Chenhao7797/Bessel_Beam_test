@@ -1,0 +1,197 @@
+# Bessel_Beam_test — 準貝塞爾光束 TGV 玻璃加工數值模擬
+
+以 **帶限角譜繞射法（Band-Limited Angular Spectrum Method, BL-ASM）** 模擬超快雷射高斯光束經
+**錐狀透鏡（Axicon）＋ 4f 縮小投影系統** 後形成的準貝塞爾光束（Quasi-Bessel Beam），
+並量化驗證其在 TGV（Through Glass Via）玻璃鑽孔／改質應用中的關鍵光學特性。
+
+![主圖](outputs/fig1_main_4panel.png)
+
+## 目錄
+
+- [功能特色](#功能特色)
+- [物理模型](#物理模型)
+- [安裝](#安裝)
+- [使用方式](#使用方式)
+- [輸出說明](#輸出說明)
+- [預設參數的模擬結果](#預設參數的模擬結果)
+- [測試](#測試)
+- [專案結構](#專案結構)
+- [限制與延伸](#限制與延伸)
+- [參考文獻](#參考文獻)
+- [授權](#授權)
+
+## 功能特色
+
+| 研究目標 | 驗證方式 |
+| --- | --- |
+| 1. 橫截面遵循 J₀²(k_r·r) | 對 X–Y 剖面做 A·J₀²(k_r x) 非線性擬合，比對 k_r = k₀ sin β、FWHM、環週期 π/k_r |
+| 2. 軸向超長景深（DOF） | 高解析度軸上強度 I(0, z)，與駐相近似解析式比對，量化 DOF(FWHM) |
+| 3. 同心環沿 Z 的動態變化 | 逐 z 平面量測中心斑 FWHM、環週期、86.5% 功率包絡半徑、最亮處半徑；驗證遠場退化為線性擴大的中空環 |
+| 4. 非線性閥值改質 | 設定改質閥值（相對最大強度），計算改質絲長度、改質直徑，並檢查外圍環是否超過閥值（HAZ） |
+
+## 物理模型
+
+### 1. 光學系統
+
+```
+高斯光束 (w₀ = 2 mm) → Axicon (n = 1.45, 底角 γ) → 4f 縮小系統 (f1 → f2, M = f2/f1) → 玻璃基板
+```
+
+* Axicon 偏折角由 Snell 定律精確求得：`n·sin γ = sin(γ + β)`
+* 4f 系統在近軸下把 Axicon 出射場 `E(r)` 映射為 `E(r/M)`，因此在**像空間**中等效為：
+  * 高斯半徑 `w' = M·w₀`
+  * 圓錐半角 `tan β' = tan β / M`
+* 模擬直接在像空間進行（等效虛擬 Axicon），避免對兩片大口徑透鏡做數值繞射所需的巨大網格，
+  但保留完全相同的近軸物理。
+
+### 2. 理論關係式
+
+| 量 | 公式 | 預設值 |
+| --- | --- | --- |
+| 徑向波數 | k_r = k₀ sin β' | 0.6103 µm⁻¹ |
+| 中心斑直徑（第一暗環） | 2 × 2.405 / k_r | 7.88 µm |
+| 中心斑 FWHM | 2 × 1.1264 / k_r | 3.69 µm |
+| 環徑向週期 | π / k_r | 5.15 µm |
+| 幾何最大干涉距離 | Z_max = w' / tan β_m | 1.24 mm |
+| 軸上強度（駐相近似） | I(0,z) ≈ 2πk sin²β · z · \|E_in(z tan β)\|² | 峰值 ≈ Z_max/2 |
+
+### 3. 數值方法：帶限角譜法
+
+```
+U(x, y; z) = IFFT2{ FFT2{U₀} · exp(i·k_z·z) · W(f_x, f_y; z) },   k_z = 2π·sqrt((n/λ)² − f_x² − f_y²)
+```
+
+* 對 Helmholtz 方程是**精確解**（非近軸），近場干涉與遠場轉換精度一致。
+* 每個 z 平面都由 z = 0 的角譜「一次」傳過去，數值誤差不隨步數累積。
+* `W` 為 Matsushima (2009) 帶限濾波器，抑制長距離傳播時轉移函數的相位混疊。
+* 軸上強度與 y = 0 縱截面只需角譜的部分和，並利用頻譜緊緻支撐加速（O(支撐點數)），
+  使 2001 點軸向曲線與 441 個縱截面平面在數十秒內完成。
+* 能量守恆驗證：傳播 3.7 mm 後總功率誤差 < 5×10⁻⁵。
+
+## 安裝
+
+需求：macOS / Linux、[uv](https://docs.astral.sh/uv/)（Python 3.12 由 uv 自動管理）。
+
+```bash
+git clone https://github.com/Chenhao7797/Bessel_Beam_test.git
+cd Bessel_Beam_test
+uv sync
+```
+
+## 使用方式
+
+以預設參數（λ = 1030 nm、w₀ = 2 mm、Axicon n = 1.45、底角 0.8°、4f 縮小 1/16）執行：
+
+```bash
+uv run bessel-tgv
+```
+
+常用參數：
+
+```bash
+# 515 nm 綠光
+uv run bessel-tgv --wavelength 0.515 --out outputs_515nm
+
+# 在玻璃基板內傳播（n ≈ 1.5）：中心斑不變、焦深約增加 1.5 倍
+uv run bessel-tgv --medium-index 1.5 --z-end 3.0 --n 3072 --out outputs_glass
+
+# 不使用 4f 系統（直接 Axicon 後方，焦深數百 mm、中心斑數十 µm）
+uv run bessel-tgv --no-telescope --dx 4 --n 2048 --out outputs_direct
+
+# 調整改質閥值（相對最大強度）
+uv run bessel-tgv --threshold 0.4
+```
+
+完整參數請見 `uv run bessel-tgv --help`。在 Python 中呼叫：
+
+```python
+from bessel_tgv import BesselSystem, GridConfig, run
+from bessel_tgv.plotting import plot_all
+from pathlib import Path
+
+result = run(BesselSystem(wavelength_um=0.515), GridConfig(n=2560, dx_um=0.25))
+plot_all(result, Path("my_outputs"))
+print(result.metrics)
+```
+
+## 輸出說明
+
+| 檔案 | 內容 |
+| --- | --- |
+| `fig1_main_4panel.png` | ① X–Y 光強熱圖 ② 徑向剖面＋FWHM＋閥值 ③ X–Z 縱截面（標記幾何交會區、無繞射光柱、遠場中空環）④ 軸上強度與 DOF |
+| `fig2_z_evolution.png` | 6 個 z 位置的 X–Y 快照與方位角平均徑向剖面（貝塞爾區 → 過渡區 → 遠場中空環） |
+| `fig3_metrics_vs_z.png` | (a) 中心斑 FWHM、環週期 vs z (b) 包絡半徑、中空環半徑 vs z (c) 峰值強度、核心功率占比 (d) 改質絲閥值等值線 |
+| `metrics.json` | 所有輸入參數、推導值與量化結果 |
+| `fields.npz` | X–Z 強度、軸上強度、中央截面強度（原始數值，未納入版控） |
+
+![Z 演化](outputs/fig2_z_evolution.png)
+![量化指標](outputs/fig3_metrics_vs_z.png)
+
+## 預設參數的模擬結果
+
+| 項目 | 理論 | 模擬 |
+| --- | --- | --- |
+| 徑向波數 k_r | 0.61026 µm⁻¹ | 0.61033 µm⁻¹（R² = 0.99995） |
+| 中心斑 FWHM | 3.691 µm | 3.690 µm |
+| 環徑向週期 | 5.148 µm | 5.148 µm |
+| 第一亮環 / 中心峰值 | 0.162 | 0.158 |
+| 軸上峰值位置 | 0.622 mm | 0.597 mm |
+| 有效焦深 DOF(FWHM) | — | **0.997 mm**（0.199–1.196 mm） |
+| 焦深內 FWHM 變化 | 恆定 | 3.691 ± 0.005 µm |
+| 改質絲長度（閥值 30% I_max） | — | 1.283 mm，直徑 ≈ 4.5 µm |
+| 外圍環超過閥值 | — | 否（零 HAZ） |
+| 中空環成為最亮結構 | — | z ≳ 2.57 mm（≈ 2.1 Z_max） |
+
+**物理解讀**
+
+1. **橫截面**：數值剖面與 J₀²(k_r r) 幾乎重合，中心斑僅攜帶截面總功率的 ~7%，其餘能量分布於外環作為「能量儲存庫」持續向軸心補充。
+2. **長景深**：軸上強度呈 `z·exp(−2z²tan²β/w'²)` 形狀，峰值增益約 145 倍；中心斑 FWHM 在整個焦深內變化 < 0.2%，即無繞射特性。
+3. **環的演化**：干涉區內環週期固定為 π/k_r，但干涉區半徑 `min(z tanβ, w' − z tanβ)` 先增後減、外圍包絡先收縮；超過 Z_max 後兩側圓錐波不再交疊，光場退化成半徑 ≈ z·tanβ 線性擴大的中空環。
+4. **閥值改質**：J₀² 第一亮環僅 16% 峰值，只要閥值設在 16%–100% 之間，便只有中心光柱被改質，形成高深寬比（~285:1）的改質絲。實際上多光子吸收（∝ Iᴺ）會讓這個對比更加明顯。
+
+## 測試
+
+```bash
+uv run pytest --cov=bessel_tgv --cov-report=term-missing
+```
+
+共 33 項測試，覆蓋率 99%：
+
+* **單元測試**：參數推導（Snell、4f 縮放、介質效應）、FWHM/擬合/環週期/方位角平均等分析函式、ASM 傳播器（高斯光束自由傳播與解析解比對、Parseval 能量守恆、全場／中心列／軸上值一致性、帶限濾波）。
+* **功能測試**：以縮小系統跑完整模擬，逐項驗證四項研究特性。
+* **端到端測試**：執行 CLI，檢查所有圖檔、JSON、NPZ 輸出。
+
+## 專案結構
+
+```
+.
+├── src/bessel_tgv/
+│   ├── params.py       # 系統參數、理論推導值、取樣檢查
+│   ├── optics.py       # 入射場、Axicon 相位、帶限角譜傳播器
+│   ├── analysis.py     # FWHM、J0² 擬合、環週期、包絡、焦深、改質區
+│   ├── simulation.py   # 模擬流程與量化結果
+│   ├── plotting.py     # 三張圖的繪製
+│   └── cli.py          # 命令列介面 bessel-tgv
+├── tests/              # pytest 測試
+├── outputs/            # 預設參數的輸出圖表與 metrics.json
+└── pyproject.toml
+```
+
+## 限制與延伸
+
+* 4f 系統以理想近軸成像處理（無像差、無孔徑截斷）；若要評估物鏡球差或 NA 截斷，可在像空間場上乘上瞳函數。
+* Axicon 視為理想薄元件，未模擬實際錐尖圓角（會在軸上產生強度振盪）。
+* 介質模式假設 Bessel 區完全位於玻璃內（未處理空氣/玻璃界面造成的球差與 Fresnel 反射）。
+* 改質閥值採強度閥值模型；未納入非線性傳播（Kerr 自聚焦、電漿散焦）與材料響應。
+* 未使用 LightPipes：自行實作的 BL-ASM 更容易控制取樣、帶限與加速，且結果已與解析解交叉驗證。
+
+## 參考文獻
+
+1. J. Durnin, J. J. Miceli Jr., J. H. Eberly, "Diffraction-free beams," *Phys. Rev. Lett.* 58, 1499 (1987).
+2. K. Matsushima, T. Shimobaba, "Band-limited angular spectrum method for numerical simulation of free-space propagation in far and near fields," *Opt. Express* 17, 19662 (2009).
+3. M. K. Bhuyan et al., "High aspect ratio nanochannel machining using single shot femtosecond Bessel beams," *Appl. Phys. Lett.* 97, 081102 (2010).
+4. M. Duocastella, C. B. Arnold, "Bessel and annular beams for materials processing," *Laser Photonics Rev.* 6, 607 (2012).
+
+## 授權
+
+MIT License
