@@ -125,6 +125,18 @@ uv run --extra notebook jupyter lab notebooks/bessel_interactive.ipynb
 2. **光路架構圖**：依目前參數重繪完整光路與尺寸
 3. **完整波動模擬**：按鈕觸發本專案 BL-ASM（快速約 10–20 s／精細約 1–3 分鐘），網格依參數自動選定並通過取樣檢查
 
+### Optiland 互動式探索（Jupyter Notebook）
+
+全部計算交給 Optiland 的版本：
+
+```bash
+uv sync --all-extras
+uv run --all-extras jupyter lab notebooks/optiland_interactive.ipynb
+```
+
+1. **光路與處方**（< 0.5 s）：Optiland `Optic.draw` 光路圖、`trace_generic` 環帶線焦點與解析解比對、像空間光線、`Optic.info` 處方表
+2. **幾何光線 vs 波動光學**：`trace_generic` 追跡 20 萬條光線，與 `physical_optics.angular_spectrum` 的 X–Y 截面、X–Z 縱截面、軸上強度並排比較；計算一次（快速約 10 s）後拖動 z / Z_max 拉桿即時觀察 Bessel 區與 Z_max 之後的環形光束
+
 ### 命令列
 
 以預設參數（λ = 1030 nm、w₀ = 2 mm、Axicon n = 1.45、底角 0.8°、4f 縮小 1/16）執行：
@@ -281,7 +293,8 @@ uv run --all-extras pytest --cov=bessel_tgv --cov-report=term-missing
 * **rayoptics 交叉驗證**：真實光線的像高、像空間斜率、傅立葉面環半徑、交軸位置與解析解一致。
 * **DeepLens 交叉驗證**：自訂錐面的 sag／法向量、GeoLens 光線追跡與解析解一致、兩套獨立 ASM 差異 < 10⁻⁴。
 * **Optiland 交叉驗證**：odd_asphere 錐面＋paraxial 透鏡的光線追跡與解析解一致、兩套 ASM 差異 < 10⁻³。
-* **Notebook 端到端**：以 nbclient 實際執行整本 notebook，並模擬調整拉桿、按下「執行完整模擬」。
+* **Notebook 端到端**：以 nbclient 實際執行兩本 notebook，模擬調整拉桿、按下「執行完整模擬」／「計算 Optiland 波動場」、拖動 z 拉桿。
+* **Optiland 互動模組**：光線束像高與斜率、玻璃中的 Snell 折射、Z_max 後的幾何陰影半徑、Optiland ASM 的 FWHM 與軸上峰值位置都與理論一致。
 * **功能測試**：以縮小系統跑完整模擬，逐項驗證四項研究特性。
 * **端到端測試**：執行 CLI，檢查所有圖檔、JSON、NPZ 輸出。
 
@@ -300,8 +313,9 @@ uv run --all-extras pytest --cov=bessel_tgv --cov-report=term-missing
 │   ├── deeplens_demo.py  # DeepLens 光線追跡＋波動傳播交叉驗證（選用）
 │   ├── optiland_demo.py  # Optiland 光線追跡＋純量物理光學交叉驗證（選用）
 │   ├── interactive.py    # notebook 用即時計算、繪圖與自動網格
+│   ├── optiland_interactive.py # Optiland 互動 notebook 用光路、光線束、波動場與比較圖
 │   └── cli.py          # 命令列介面 bessel-tgv
-├── notebooks/          # bessel_interactive.ipynb：拉桿互動探索
+├── notebooks/          # bessel_interactive.ipynb、optiland_interactive.ipynb：拉桿互動探索
 ├── scripts/            # open_rayoptics_gui.py／open_optiland_gui.py：開啟 GUI
 ├── models/             # bessel_tgv.roa（rayoptics）、bessel_tgv_optiland.json（Optiland）
 ├── tests/              # pytest 測試
