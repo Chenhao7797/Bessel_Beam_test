@@ -112,22 +112,9 @@ uv sync --extra optiland
 
 ## 使用方式
 
-### 互動式探索（Jupyter Notebook，推薦）
+### 互動式探索（Optiland Jupyter Notebook，推薦）
 
-```bash
-uv sync --extra notebook
-uv run --extra notebook jupyter lab notebooks/bessel_interactive.ipynb
-```
-
-開啟後選 **Run → Run All Cells**，即可用拉桿調整波長、w₀、Axicon 底角、f1、f2、傳播介質與改質閥值：
-
-1. **即時探索**（< 0.1 s）：像空間光線與 Bessel 區、J₀² 橫截面、駐相軸上強度、重點數值表
-2. **光路架構圖**：依目前參數重繪完整光路與尺寸
-3. **完整波動模擬**：按鈕觸發本專案 BL-ASM（快速約 10–20 s／精細約 1–3 分鐘），網格依參數自動選定並通過取樣檢查
-
-### Optiland 互動式探索（Jupyter Notebook）
-
-全部計算交給 Optiland 的版本：
+光路、光線追跡與光場傳播全部由 Optiland 計算，可用拉桿調整波長、w₀、Axicon 底角、f1、f2、傳播介質與改質閥值：
 
 ```bash
 uv sync --all-extras
@@ -293,7 +280,7 @@ uv run --all-extras pytest --cov=bessel_tgv --cov-report=term-missing
 * **rayoptics 交叉驗證**：真實光線的像高、像空間斜率、傅立葉面環半徑、交軸位置與解析解一致。
 * **DeepLens 交叉驗證**：自訂錐面的 sag／法向量、GeoLens 光線追跡與解析解一致、兩套獨立 ASM 差異 < 10⁻⁴。
 * **Optiland 交叉驗證**：odd_asphere 錐面＋paraxial 透鏡的光線追跡與解析解一致、兩套 ASM 差異 < 10⁻³。
-* **Notebook 端到端**：以 nbclient 實際執行兩本 notebook，模擬調整拉桿、按下「執行完整模擬」／「計算 Optiland 波動場」、拖動 z 拉桿。
+* **Notebook 端到端**：以 nbclient 實際執行 notebook，模擬調整拉桿、按下「計算 Optiland 波動場」、拖動 z 拉桿與切換視野。
 * **Optiland 互動模組**：光線束像高與斜率、玻璃中的 Snell 折射、Z_max 後的幾何陰影半徑、Optiland ASM 的 FWHM 與軸上峰值位置都與理論一致。
 * **功能測試**：以縮小系統跑完整模擬，逐項驗證四項研究特性。
 * **端到端測試**：執行 CLI，檢查所有圖檔、JSON、NPZ 輸出。
@@ -312,10 +299,10 @@ uv run --all-extras pytest --cov=bessel_tgv --cov-report=term-missing
 │   ├── rayoptics_demo.py # rayoptics 實體光路與真實光線追跡（選用）
 │   ├── deeplens_demo.py  # DeepLens 光線追跡＋波動傳播交叉驗證（選用）
 │   ├── optiland_demo.py  # Optiland 光線追跡＋純量物理光學交叉驗證（選用）
-│   ├── interactive.py    # notebook 用即時計算、繪圖與自動網格
+│   ├── interactive.py    # notebook 共用：建立系統、自動網格、圖片轉 PNG
 │   ├── optiland_interactive.py # Optiland 互動 notebook 用光路、光線束、波動場與比較圖
 │   └── cli.py          # 命令列介面 bessel-tgv
-├── notebooks/          # bessel_interactive.ipynb、optiland_interactive.ipynb：拉桿互動探索
+├── notebooks/          # optiland_interactive.ipynb：Optiland 拉桿互動探索
 ├── scripts/            # open_rayoptics_gui.py／open_optiland_gui.py：開啟 GUI
 ├── models/             # bessel_tgv.roa（rayoptics）、bessel_tgv_optiland.json（Optiland）
 ├── tests/              # pytest 測試
